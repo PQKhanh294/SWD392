@@ -1,0 +1,109 @@
+@startuml
+
+' --- CẤU HÌNH ---
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+
+title Class Diagram: Hotel Booking System (Updated with RoomType)
+
+package "Presentation Layer" {
+    class BookingController {
+        - bookingService : IBookingService
+        + makeReservation(guest: Guest, rooms: List<Room>) : void
+    }
+}
+
+package "Business Logic Layer" {
+    interface IBookingService {
+        + makeReservation(...)
+        + calculateTotal(booking: Booking) : double
+    }
+
+    class BookingService {
+        - bookingRepository : IBookingRepository
+        + makeReservation(...)
+        + calculateTotal(booking: Booking) : double
+    }
+}
+
+package "Data Access Layer" {
+    interface IBookingRepository {
+        + save(booking: Booking)
+        + findById(id: String)
+    }
+}
+
+package "Domain Model (Entities)" {
+    class Guest {
+        - id : String
+        - name : String
+        - isDeleted : boolean
+    }
+
+    class Booking {
+        - id : String
+        - checkIn : Date
+        - checkOut : Date
+    }
+
+    class Hotel {
+        - name : String
+        - address : String
+    }
+
+    class RoomType {
+        - typeCode : String
+        - typeName : String (e.g. Deluxe, Standard)
+        - basePrice : double
+        - maxCapacity : int
+        - description : String
+    }
+
+    class Room {
+        - roomNumber : String
+        - status : String
+        ' Price đã chuyển sang RoomType
+    }
+
+    class Invoice {
+        - taxCode : String
+        - totalAmount : double
+    }
+
+    class Payment {
+        - transactionId : String
+        - amount : double
+        - status : String
+    }
+}
+
+' --- ĐỊNH NGHĨA CÁC MỐI QUAN HỆ ---
+
+' Layers connection
+BookingController ..> IBookingService : uses
+IBookingService <|.. BookingService : implements
+BookingService --> IBookingRepository : uses
+BookingService ..> Booking : uses
+BookingService ..> Room : uses
+
+' 1. Room và RoomType (MỚI THÊM)
+' Mỗi phòng phải thuộc 1 loại phòng. 1 loại phòng có nhiều phòng.
+' Quan hệ Association (Room tham chiếu đến RoomType)
+RoomType "1" <-- "1..*" Room : define attributes for <
+
+' 2. Hotel và Room
+Hotel "1" *-- "1..*" Room : contains >
+
+' 3. Guest và Booking
+Guest "1" -- "0..*" Booking : makes >
+
+' 4. Booking và Room
+Booking "1..*" --> "1..*" Room : includes >
+
+' 5. Booking và Invoice
+Booking "1" o-- "1..*" Invoice : has >
+
+' 6. Booking và Payment
+Booking "1" *-- "0..*" Payment : contains >
+
+@enduml
